@@ -17,6 +17,7 @@ body{background:#e9e9e6;font-family:Arial,Helvetica,sans-serif}
 .page>img.logo{left:39.3pt;top:31.6pt;width:206.5pt;height:auto}
 .f{position:absolute;color:#163c8c;font-size:9.5pt;line-height:1.15;white-space:nowrap;overflow:hidden}
 .f.wrap{white-space:normal}
+.f.notes{white-space:pre-wrap;line-height:19pt;font-size:9pt}
 .x{position:absolute;color:#163c8c;font:700 11pt Arial,sans-serif}
 .circ{position:absolute;border:1.3pt solid #163c8c;border-radius:50%}
 .empty{max-width:612pt;margin:60px auto;font:16px Arial,sans-serif;color:#444;text-align:center}
@@ -99,8 +100,14 @@ body{background:#e9e9e6;font-family:Arial,Helvetica,sans-serif}
   put(286,632,d.liquid,274,null,8.5);
   put(308,650,d.exit,252);
 
-  var notes=d.notes||[]; var ys=[684.5,703.5,722.5,741.5];
-  for(var i=0;i<ys.length && i<notes.length;i++) put(55,ys[i],notes[i],505,null,9);
+  // notes: wrap across the ruled lines; shrink the text if it runs long
+  var notes=d.notes||[];
+  if(notes.length){
+    var nb=document.createElement("div"); nb.className="f wrap notes";
+    nb.style.left="55pt"; nb.style.top="678.5pt"; nb.style.width="505pt"; nb.style.height="98pt";
+    nb.textContent=notes.join("\n"); page.appendChild(nb);
+    var fs=9; while(nb.scrollHeight>nb.clientHeight+1 && fs>6.5){ fs-=0.25; nb.style.fontSize=fs+"pt"; }
+  }
 })();
 </script>
 </body>
