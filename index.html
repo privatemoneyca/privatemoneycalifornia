@@ -1141,22 +1141,27 @@ function T0(s){
     try{ localStorage.setItem("pmc_lang",LANG); }catch(e){}
   }
   document.querySelectorAll(".lang button").forEach(function(b){ b.addEventListener("click",function(){ setLang(b.dataset.lang); }); });
-  function setAud(x){
+  function setAud(x, nosave){
     AUD = x==="broker" ? "broker" : "borrower";
     document.documentElement.classList.toggle("aud-broker", AUD==="broker");
     document.querySelectorAll(".aud button").forEach(function(b){ b.classList.toggle("on", b.dataset.aud===AUD); });
     var fs=document.getElementById("fullsite"); if(fs) fs.href = "/" + (AUD==="broker" ? "?for=broker" : "");
     trTree(document.body);
     if(window.quizUpdate) window.quizUpdate();
-    try{ localStorage.setItem("pmc_aud",AUD); }catch(e){}
+    if(!nosave){ try{ localStorage.setItem("pmc_aud",AUD); }catch(e){} }
   }
   document.querySelectorAll(".aud button").forEach(function(b){ b.addEventListener("click",function(){ setAud(b.dataset.aud); }); });
-  var aud0="borrower";
-  try{ var f=new URLSearchParams(location.search).get("for"); aud0 = (f==="broker"||f==="agent") ? "broker" : (f==="borrower" ? "borrower" : (localStorage.getItem("pmc_aud")||"borrower")); }catch(e){}
+  var aud0="borrower", auto=false;
+  try{ var f=new URLSearchParams(location.search).get("for");
+    if(f==="broker"||f==="agent") aud0="broker";
+    else if(f==="borrower") aud0="borrower";
+    else if(SITE==="GusForm.com"){ aud0="broker"; auto=true; }   // GusForm.com is mostly sent to brokers
+    else aud0=localStorage.getItem("pmc_aud")||"borrower";
+  }catch(e){}
   var start="en";
   try{ start = localStorage.getItem("pmc_lang") || ((navigator.language||"").toLowerCase().indexOf("es")===0 ? "es" : "en"); }catch(e){}
   setLang(start);
-  setAud(aud0);
+  setAud(aud0, auto);
 })();
 </script>
 </body>
