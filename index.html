@@ -901,6 +901,12 @@ var SITE = (function(){
   document.getElementById("hgo").addEventListener("click",tryHuman);
   document.getElementById("hq").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); tryHuman(); }});
 
+  function ltvText(){
+    var pct=function(x){return Math.round(x*100)+"%";};
+    if(over() && a.otherRE==="Yes" && combinedLTV()!==null) return pct(combinedLTV())+" CLTV";
+    var l=mainLTV(); return l===null ? "" : pct(l)+" LTV";
+  }
+  function brEn(x){ return (AUD==="broker" && BR[x]!==undefined) ? BR[x] : x; }
   function scenarioData(cbPhone){
     var pct=function(x){return Math.round(x*100)+"%";}, nf=function(v){return v?String(v).replace(/^\$/,""):"";};
     var loans=(a.loans||[]).slice(0,loanCount()), ord=["1st","2nd","3rd"];
@@ -920,7 +926,7 @@ var SITE = (function(){
       d.collat="Yes – "+(a.oType||"property")+" worth $"+nf(a.oVal)+", owes $"+nf(a.oOwe); }
     else if(over() && a.otherRE==="No") d.collat="No";
     d.amt=money(newLoan()).replace(/^\$/,"");
-    var l=mainLTV(); if(l!==null) d.ltv=pct(l)+(over()&&a.otherRE==="Yes"&&combinedLTV()!==null?" (combined w/ Prop #2: "+pct(combinedLTV())+")":"");
+    d.ltv=ltvText();
     d.purpose = isPurchase() ? (a.goal==="1031 exchange purchase"?"Purchase (1031 exchange)":"Purchase") : (a.use||"");
     d.credit = {"Excellent":"Good","Good":"Good","Fair":"Fair","Poor":"Poor"}[a.credit]||""; if(a.credit==="Excellent") d.credit="Good";
     d.score=a.score||""; if(a.credit==="Excellent") d.score="Excellent · "+d.score;
@@ -934,7 +940,7 @@ var SITE = (function(){
       bits.push(a.contract==="Yes" && a.coe ? "In contract, COE "+a.coe.split("-")[1]+"/"+a.coe.split("-")[2]+"/"+a.coe.split("-")[0] : "Not yet in contract"+(a.when?" · Timing: "+a.when:""));
       notes.push(bits.join(" · "));
     } else if(a.when) notes.push("Timing: "+a.when);
-    notes.push("Why private money: "+((a.whyPrivate||[]).join("; ")||"—"));
+    notes.push("Why private money: "+((a.whyPrivate||[]).map(brEn).join("; ")||"—"));
     notes.push("Submitted via "+SITE+(AUD==="broker"?" (broker/agent)":"")+(LANG==="es"?" · Prefiere español (Spanish-speaking)":""));
     d.notes=notes;
     return d;
@@ -942,7 +948,7 @@ var SITE = (function(){
   function formLink(cbPhone){
     var j=JSON.stringify(scenarioData(cbPhone));
     var b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-    return "https://privatemoneycalifornia.com/scenario.html#d="+b;
+    return "https://privatemoneycalifornia.com/scenario.html#"+b;
   }
   function message(cbPhone){
     var L=[], P=function(x){L.push(x);}, pct=function(x){return Math.round(x*100)+"%";};
@@ -972,14 +978,14 @@ var SITE = (function(){
       P(a.otherRE==="Yes"?"Property #2: "+(a.oType||"")+", value $"+(a.oVal||"?")+", owes $"+(a.oOwe||"?"):"None"); }
     P(""); P("LOAN");
     P("Amount requested: "+money(newLoan())+(isRefi()&&loans[0]?"   Payoff 1st: "+(loans[0].payoff?"Yes":"No"):""));
-    var l=mainLTV(); if(l!==null) P("LTV: "+pct(l)+(over()&&a.otherRE==="Yes"&&combinedLTV()!==null?"   Combined w/ Property #2: "+pct(combinedLTV()):""));
+    if(ltvText()) P("LTV: "+ltvText());
     if(isRefi()) P("Purpose of funds: "+(a.use||""));
     P(""); P("CREDIT (self-reported)");
     P("Credit: "+(a.credit||"")+"   Score: "+(a.score||""));
     if(lowCredit()&&a.why&&a.why.length) P("Notes on credit: "+a.why.join("; "));
     P(""); P("Exit strategy: "+((isPurchase()?a.exitP:a.exitR)||""));
     if(!(isPurchase()&&a.contract==="Yes")) P("Timing: "+(a.when||""));
-    P("Loan story (why private money): "+((a.whyPrivate||[]).join("; ")));
+    P("Loan story (why private money): "+((a.whyPrivate||[]).map(brEn).join("; ")));
     return L.join("\n");
   }
   // Emails the filled-in scenario to Gus (Web3Forms). Empty key = sending is off.
@@ -989,15 +995,15 @@ var SITE = (function(){
     if(sent || !FORM_KEY) return; sent = true;
     try{
       fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({access_key:FORM_KEY, subject:(AUD==="broker"?"New broker scenario from ":"New scenario from ")+SITE+(LANG==="es"?" (Español)":""), from_name:SITE, message:"PRINTABLE SCENARIO FORM:\n"+formLink()+"\n\n"+message()})}).catch(function(){});
+        body:JSON.stringify({access_key:FORM_KEY, subject:(AUD==="broker"?"New broker scenario from ":"New scenario from ")+SITE+(LANG==="es"?" (Español)":""), from_name:SITE, "Open scenario form":formLink(), message:message()})}).catch(function(){});
     }catch(e){}
   }
   function sendCallback(phone, quick){
     if(!FORM_KEY) return;
-    var body = "PLEASE CALL ME BACK: "+phone+"\n\n" + (quick ? "Quick contact from "+SITE+" (loan on California real estate)."+(LANG==="es"?"\n(Prefiere español / Spanish-speaking)":"") : "PRINTABLE SCENARIO FORM:\n"+formLink(phone)+"\n\n"+message());
+    var body = "PLEASE CALL ME BACK: "+phone+"\n\n" + (quick ? "Quick contact from "+SITE+" (loan on California real estate)."+(LANG==="es"?"\n(Prefiere español / Spanish-speaking)":"") : message());
     try{
       fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({access_key:FORM_KEY, subject:"Call-back request from "+SITE+(LANG==="es"?" (Español)":""), from_name:SITE, message:body})}).catch(function(){});
+        body:JSON.stringify({access_key:FORM_KEY, subject:"Call-back request from "+SITE+(LANG==="es"?" (Español)":""), from_name:SITE, "Call back at":phone, "Open scenario form":(quick?undefined:formLink(phone)), message:body})}).catch(function(){});
     }catch(e){}
   }
   // until the email service is connected, hide anything that depends on it
