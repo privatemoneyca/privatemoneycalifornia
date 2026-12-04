@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Scenario Form</title>
+<style>
+@page { size: letter; margin: 0; }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#e9e9e6;font-family:Arial,Helvetica,sans-serif}
+.bar{max-width:612pt;margin:18px auto 10px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 8px;font-size:14px;color:#444}
+.bar button{font:700 14px Arial,sans-serif;background:#12481E;color:#fff;border:0;border-radius:3px;padding:10px 18px;cursor:pointer}
+.page{position:relative;width:612pt;height:792pt;margin:0 auto 30px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);overflow:hidden}
+.page>img{position:absolute;left:0;top:0;width:612pt;height:792pt}
+.page>img.logo{left:39.3pt;top:31.6pt;width:206.5pt;height:auto}
+.f{position:absolute;color:#163c8c;font-size:9.5pt;line-height:1.15;white-space:nowrap;overflow:hidden}
+.f.wrap{white-space:normal}
+.x{position:absolute;color:#163c8c;font:700 11pt Arial,sans-serif}
+.circ{position:absolute;border:1.3pt solid #163c8c;border-radius:50%}
+.empty{max-width:612pt;margin:60px auto;font:16px Arial,sans-serif;color:#444;text-align:center}
+@media print{
+  body{background:#fff}
+  .bar{display:none}
+  .page{margin:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="bar"><span id="info">Scenario form</span><button onclick="window.print()">Print / Save as PDF</button></div>
+<div class="page" id="page"><img src="assets/scenario-form.svg" alt=""><img class="logo" src="assets/form-logo.png" alt="Sequoia Mortgage Capital"></div>
+<script>
+(function(){
+  var d=null;
+  try{
+    var h=location.hash.replace(/^#d=/,"").replace(/^#/,"");
+    if(h){ var b=h.replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="=";
+      d=JSON.parse(decodeURIComponent(escape(atob(b)))); }
+  }catch(e){ d=null; }
+  var page=document.getElementById("page");
+  if(!d){ document.getElementById("info").textContent="No scenario data in this link — showing a blank form."; d={}; }
+  else document.getElementById("info").textContent="Scenario from "+(d.site||"the website")+(d.date?" · "+d.date:"");
+
+  // place text at form coordinates (points)
+  function put(x,y,txt,w,cls,size){
+    if(txt===undefined||txt===null||txt==="") return;
+    var s=document.createElement("div"); s.className="f"+(cls?" "+cls:"");
+    s.style.left=x+"pt"; s.style.top=y+"pt"; if(w) s.style.width=w+"pt";
+    if(size) s.style.fontSize=size+"pt";
+    s.textContent=txt; page.appendChild(s);
+    // shrink to fit on one line
+    if(!cls){ var fs=size||9.5; while(s.scrollWidth>s.clientWidth+1 && fs>6){ fs-=0.25; s.style.fontSize=fs+"pt"; } }
+    return s;
+  }
+  function mark(x,y){ var m=document.createElement("div"); m.className="x"; m.textContent="✕"; m.style.left=x+"pt"; m.style.top=y+"pt"; page.appendChild(m); }
+  function circle(x,y,w,h){ var c=document.createElement("div"); c.className="circ"; c.style.left=x+"pt"; c.style.top=y+"pt"; c.style.width=w+"pt"; c.style.height=h+"pt"; page.appendChild(c); }
+
+  put(424,45,"Gus Menendez",145);
+  put(404,68,"gus@sequoiamortgage.com",165);
+  put(288,137.5,d.by,272,null,8.5);
+  put(146,163,d.bname,158);
+  put(381,163,d.cob,177);
+  put(146,179,d.phone,158);
+  put(358,179,d.email,200);
+
+  // Property #1
+  put(66,259,d.p1addr,232,"wrap");
+  put(161,287.5,d.p1type,138,null,8.5);
+  put(215,318.5,d.p1val,84);
+  if(d.p1kind==="value") circle(103,318.5,29,13);
+  if(d.p1kind==="price") circle(134.5,318.5,71,13);
+  put(92,355.5,d.l1,76,null,9);
+  put(211,355.5,d.l1co,88,null,8.5);
+  put(92,376.5,d.l2,76,null,9);
+  put(211,376.5,d.l2co,88,null,8.5);
+
+  // Property #2
+  put(310,259,d.p2addr,232,"wrap");
+  put(405,287.5,d.p2type,138,null,8.5);
+  put(460,318.5,d.p2val,84);
+  if(d.p2val) circle(347.5,318.5,29,13);
+  put(337,355.5,d.p2l1,76,null,9);
+
+  put(260,402,d.due,300);
+  put(282,413.5,d.due2,278,null,8.5);
+  put(296,432,d.collat,264);
+
+  put(170,456,d.amt,140);
+  if(d.payoff1) mark(364.6,455.5);
+  put(418,456,d.ltv,142);
+  put(262,475.5,d.purpose,298);
+
+  if(d.credit==="Good") mark(111.8,504.5); if(d.credit==="Fair") mark(167.8,504.5); if(d.credit==="Poor") mark(223.8,504.5);
+  if(d.credit && ["Good","Fair","Poor"].indexOf(d.credit)<0) put(262,504,"("+d.credit+")",40,null,8.5);
+  put(355,503.5,d.score,205);
+  put(190,523.5,d.crednotes,370);
+
+  put(286,632,d.liquid,274,null,8.5);
+  put(308,650,d.exit,252);
+
+  var notes=d.notes||[]; var ys=[684.5,703.5,722.5,741.5];
+  for(var i=0;i<ys.length && i<notes.length;i++) put(55,ys[i],notes[i],505,null,9);
+})();
+</script>
+</body>
+</html>
